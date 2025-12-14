@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aventura Espacial Defensiva</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: manipulation;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            user-select: none;
+        }
+        
+        body {
+            background-color: #0a0a2a;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            height: 100vh;
+            max-height: 850px;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #000428, #004e92);
+            box-shadow: 0 0 30px rgba(0, 150, 255, 0.3);
+        }
+        
+        #gameCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        #uiOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background-color: rgba(0, 20, 40, 0.95);
+            z-index: 20;
+            transition: opacity 0.5s;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 20px;
+            text-align: center;
+            background: linear-gradient(to right, #00ffff, #0080ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 15px rgba(0, 200, 255, 0.7);
+        }
+        
+        h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: #80e0ff;
+        }
+        
+        p {
+            font-size: 1.2rem;
+            margin-bottom: 25px;
+            text-align: center;
+            line-height: 1.5;
+            color: #a0dfff;
+            max-width: 90%;
+        }
+        
+        .button {
+            background: linear-gradient(to bottom, #0088ff, #0044aa);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.3rem;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 10px;
+            pointer-events: auto;
+            box-shadow: 0 5px 15px rgba(0, 100, 255, 0.4);
+            transition: all 0.2s;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        
+        .button:active {
+            transform: translateY(5px);
+            box-shadow: 0 2px 8px rgba(0, 100, 255, 0.4);
+        }
+        
+        .stats {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            z-index: 15;
+        }
+        
+        .stat {
+            background-color: rgba(0, 20, 60, 0.7);
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 0 10px rgba(0, 150, 255, 0.5);
+        }
+        
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            pointer-events: none;
+        }
+        
+        .control-group {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .control-button {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.2);
+            border: 3px solid rgba(255, 255, 255, 0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.8rem;
+            color: white;
+            pointer-events: auto;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+        }
+        
+        .control-button:active {
+            background-color: rgba(255, 255, 255, 0.3);
+            transform: scale(0.95);
+        }
+        
+        .fire-button {
+            background-color: rgba(255, 50, 50, 0.3);
+            border-color: rgba(255, 100, 100, 0.6);
+            font-size: 2rem;
+        }
+        
+        .fire-button:active {
+            background-color: rgba(255, 50, 50, 0.5);
+        }
+        
+        #instructions {
+            background-color: rgba(0, 10, 30, 0.95);
+            font-size: 1.1rem;
+            line-height: 1.6;
+            text-align: left;
+            max-height: 70%;
+            overflow-y: auto;
+            padding: 25px;
+            border-radius: 20px;
+            border: 2px solid #0088ff;
+            box-shadow: 0 0 30px rgba(0, 150, 255, 0.5);
+        }
+        
+        .instruction-item {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .instruction-icon {
+            width: 40px;
+            height: 40px;
+            margin-right: 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            background-color: rgba(0, 100, 255, 0.3);
+        }
+        
+        .power-up {
+            position: absolute;
+            font-size: 2rem;
+            animation: pulse 1.5s infinite;
+            z-index: 5;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        .game-over-message {
+            font-size: 1.5rem;
+            margin-top: 20px;
+            color: #ff8080;
+            text-align: center;
+        }
+        
+        .power-up-indicator {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            background-color: rgba(0, 20, 60, 0.7);
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 0 10px rgba(0, 150, 255, 0.5);
+            font-size: 1.2rem;
+            z-index: 15;
+        }
+        
+        .upgrade-badge {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(255, 215, 0, 0.3);
+            color: #ffd700;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border: 1px solid #ffd700;
+            animation: fadeUp 2s forwards;
+            z-index: 15;
+        }
+        
+        @keyframes fadeUp {
+            0% { opacity: 0; transform: translateX(-50%) translateY(0); }
+            20% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            80% { opacity: 1; transform: translateX(-50%) translateY(-20px); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-30px); }
+        }
+        
+        @media (max-width: 500px) {
+            h1 { font-size: 2.2rem; }
+            h2 { font-size: 1.7rem; }
+            p { font-size: 1.1rem; }
+            .button { padding: 12px 25px; font-size: 1.1rem; }
+            .control-button { width: 65px; height: 65px; font-size: 1.6rem; }
+            .stats { font-size: 1.3rem; }
+            .control-group { gap: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="uiOverlay">
+            <div class="stats">
+                <div class="stat" id="score">PUNTOS: 0</div>
+                <div class="stat" id="lives">VIDAS: 3</div>
+                <div class="stat" id="energy">ENERGÍA: 100%</div>
+            </div>
+            
+            <div class="power-up-indicator hidden" id="powerUpIndicator">
+                BALAS: <span id="bulletCount">∞</span>
+            </div>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <div class="control-button" id="leftBtn">←</div>
+                    <div class="control-button" id="rightBtn">→</div>
+                </div>
+                
+                <div class="control-button fire-button" id="fireBtn">⚡</div>
+            </div>
+        </div>
+        
+        <!-- Pantalla de inicio -->
+        <div id="startScreen" class="screen">
+            <h1>AVENTURA ESPACIAL DEFENSIVA</h1>
+            <p>¡Ahora tu nave puede disparar! Defiéndete de los asteroides y enemigos espaciales. Usa los controles para moverte y el botón rojo para disparar.</p>
+            <button class="button" id="startButton">INICIAR JUEGO</button>
+            <button class="button" id="instructionsButton">INSTRUCCIONES</button>
+        </div>
+        
+        <!-- Pantalla de instrucciones -->
+        <div id="instructionsScreen" class="screen hidden">
+            <h2>INSTRUCCIONES</h2>
+            <div id="instructions">
+                <div class="instruction-item">
+                    <div class="instruction-icon">←→</div>
+                    <div>Usa los botones laterales para mover la nave izquierda y derecha</div>
+                </div>
+                <div class="instruction-item">
+                    <div class="instruction-icon" style="background-color: rgba(255, 50, 50, 0.3);">⚡</div>
+                    <div>Presiona el botón rojo para disparar balas</div>
+                </div>
+                <div class="instruction-item">
+                    <div class="instruction-icon">★</div>
+                    <div>Destruye asteroides y naves enemigas con tus balas</div>
+                </div>
+                <div class="instruction-item">
+                    <div class="instruction-icon">⚠</div>
+                    <div>Evita colisionar con enemigos - pierdes 1 vida</div>
+                </div>
+                <div class="instruction-item">
+                    <div class="instruction-icon">⚡</div>
+                    <div>Recolecta energía (estrellas azules) - recuperas 20% de energía</div>
+                </div>
+                <div class="instruction-item">
+                    <div class="instruction-icon">✦</div>
+                    <div>Recolecta balas (cajas de munición) - obtienes +10 balas</div>
+                </div>
+                <div class="instruction-item">
+                    <div class="instruction-icon">✷</div>
+                    <div>Recolecta vidas (corazones) - obtienes 1 vida extra</div>
+                </div>
+                <div class="instruction-item">
+                    <div class="instruction-icon">🚀</div>
+                    <div>Recolecta mejoras (cohetes) - disparo más rápido por 10 segundos</div>
+                </div>
+                <div class="instruction-item">
+                    <div class="instruction-icon">⚠</div>
+                    <div>La energía disminuye con el tiempo - si llega a 0%, pierdes</div>
+                </div>
+            </div>
+            <button class="button" id="backButton">VOLVER</button>
+        </div>
+        
+        <!-- Pantalla de pausa -->
+        <div id="pauseScreen" class="screen hidden">
+            <h2>JUEGO EN PAUSA</h2>
+            <p>Puntuación actual: <span id="pauseScore">0</span></p>
+            <p>Balas restantes: <span id="pauseBullets">∞</span></p>
+            <button class="button" id="resumeButton">CONTINUAR</button>
+            <button class="button" id="restartButton">REINICIAR</button>
+            <button class="button" id="menuButton">MENÚ</button>
+        </div>
+        
+        <!-- Pantalla de fin del juego -->
+        <div id="gameOverScreen" class="screen hidden">
+            <h2>JUEGO TERMINADO</h2>
+            <p id="finalScore">Puntuación final: 0</p>
+            <p id="highScore">Mejor puntuación: 0</p>
+            <p id="enemiesDestroyed">Enemigos destruidos: 0</p>
+            <p class="game-over-message" id="gameOverMessage"></p>
+            <button class="button" id="playAgainButton">JUGAR DE NUEVO</button>
+            <button class="button" id="menuButton2">MENÚ PRINCIPAL</button>
+        </div>
+    </div>
+
+    <script>
+        // Configuración del juego mejorada
+        const config = {
+            playerSpeed: 7,
+            playerYPosition: 0.7, // Posición vertical (0.7 = 70% desde arriba)
+            bulletSpeed: 10,
+            bulletCooldown: 15, // frames entre disparos
+            asteroidSpeed: 3,
+            enemySpeed: 2.5,
+            asteroidSpawnRate: 80,
+            enemySpawnRate: 200,
+            energySpawnRate: 180,
+            bulletPackSpawnRate: 300,
+            lifeSpawnRate: 500,
+            upgradeSpawnRate: 600,
+            energyDecay: 0.08,
+            initialLives: 3,
+            initialEnergy: 100,
+            initialBullets: 50,
+            canvasWidth: 0,
+            canvasHeight: 0
+        };
+
+        // Elementos del DOM
+        const gameCanvas = document.getElementById('gameCanvas');
+        const ctx = gameCanvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const instructionsScreen = document.getElementById('instructionsScreen');
+        const pauseScreen = document.getElementById('pauseScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const startButton = document.getElementById('startButton');
+        const instructionsButton = document.getElementById('instructionsButton');
+        const backButton = document.getElementById('backButton');
+        const resumeButton = document.getElementById('resumeButton');
+        const restartButton = document.getElementById('restartButton');
+        const menuButton = document.getElementById('menuButton');
+        const menuButton2 = document.getElementById('menuButton2');
+        const playAgainButton = document.getElementById('playAgainButton');
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const fireBtn = document.getElementById('fireBtn');
+        const scoreElement = document.getElementById('score');
+        const livesElement = document.getElementById('lives');
+        const energyElement = document.getElementById('energy');
+        const powerUpIndicator = document.getElementById('powerUpIndicator');
+        const bulletCountElement = document.getElementById('bulletCount');
+        const pauseScoreElement = document.getElementById('pauseScore');
+        const pauseBulletsElement = document.getElementById('pauseBullets');
+        const finalScoreElement = document.getElementById('finalScore');
+        const highScoreElement = document.getElementById('highScore');
+        const enemiesDestroyedElement = document.getElementById('enemiesDestroyed');
+        const gameOverMessageElement = document.getElementById('gameOverMessage');
+
+        // Variables del juego mejoradas
+        let gameState = {
+            player: { x: 0, y: 0, width: 60, height: 40 },
+            bullets: [],
+            asteroids: [],
+            enemies: [],
+            energyCells: [],
+            bulletPacks: [],
+            extraLives: [],
+            upgrades: [],
+            score: 0,
+            lives: config.initialLives,
+            energy: config.initialEnergy,
+            bulletsLeft: config.initialBullets,
+            gameRunning: false,
+            gamePaused: false,
+            gameOver: false,
+            frames: 0,
+            lastShot: 0,
+            keys: { left: false, right: false, fire: false },
+            touchControls: { left: false, right: false, fire: false },
+            highScore: localStorage.getItem('spaceDefenseHighScore') || 0,
+            enemiesDestroyed: 0,
+            rapidFire: false,
+            rapidFireEnd: 0
+        };
+
+        // Inicializar el canvas
+        function initCanvas() {
+            const container = document.getElementById('gameContainer');
+            config.canvasWidth = container.clientWidth;
+            config.canvasHeight = container.clientHeight;
+            gameCanvas.width = config.canvasWidth;
+            gameCanvas.height = config.canvasHeight;
+            
+            // Posicionar al jugador más centrado
+            gameState.player.x = config.canvasWidth / 2 - gameState.player.width / 2;
+            gameState.player.y = config.canvasHeight * config.playerYPosition;
+        }
+
+        // Dibujar al jugador
+        function drawPlayer() {
+            ctx.save();
+            // Cuerpo de la nave
+            ctx.fillStyle = '#4a9eff';
+            ctx.fillRect(gameState.player.x, gameState.player.y, gameState.player.width, gameState.player.height);
+            
+            // Cabina de la nave
+            ctx.fillStyle = '#a3d1ff';
+            ctx.beginPath();
+            ctx.moveTo(gameState.player.x + gameState.player.width * 0.3, gameState.player.y);
+            ctx.lineTo(gameState.player.x + gameState.player.width * 0.7, gameState.player.y);
+            ctx.lineTo(gameState.player.x + gameState.player.width * 0.5, gameState.player.y - 20);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Cañones
+            ctx.fillStyle = '#666666';
+            ctx.fillRect(gameState.player.x + 10, gameState.player.y - 5, 8, 15);
+            ctx.fillRect(gameState.player.x + gameState.player.width - 18, gameState.player.y - 5, 8, 15);
+            
+            // Detalles
+            ctx.fillStyle = '#ffaa00';
+            ctx.fillRect(gameState.player.x + gameState.player.width/2 - 5, gameState.player.y + gameState.player.height - 8, 10, 8);
+            
+            // Efecto de propulsores
+            if (gameState.gameRunning && !gameState.gamePaused) {
+                ctx.fillStyle = '#ffff00';
+                ctx.beginPath();
+                ctx.ellipse(gameState.player.x + 15, gameState.player.y + gameState.player.height, 6, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.ellipse(gameState.player.x + gameState.player.width - 15, gameState.player.y + gameState.player.height, 6, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Indicador de fuego rápido
+            if (gameState.rapidFire) {
+                ctx.strokeStyle = '#ff9900';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(gameState.player.x - 2, gameState.player.y - 2, gameState.player.width + 4, gameState.player.height + 4);
+            }
+            
+            ctx.restore();
+        }
+
+        // Dibujar balas
+        function drawBullets() {
+            gameState.bullets.forEach(bullet => {
+                ctx.save();
+                // Cuerpo de la bala
+                ctx.fillStyle = '#ffff00';
+                ctx.fillRect(bullet.x - 2, bullet.y, 4, 12);
+                
+                // Punta de la bala
+                ctx.fillStyle = '#ff6600';
+                ctx.beginPath();
+                ctx.moveTo(bullet.x - 3, bullet.y);
+                ctx.lineTo(bullet.x + 3, bullet.y);
+                ctx.lineTo(bullet.x, bullet.y - 8);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Efecto de estela
+                ctx.fillStyle = 'rgba(255, 200, 0, 0.5)';
+                ctx.fillRect(bullet.x - 1, bullet.y + 8, 2, 15);
+                ctx.restore();
+            });
+        }
+
+        // Dibujar asteroides
+        function drawAsteroids() {
+            gameState.asteroids.forEach(asteroid => {
+                ctx.save();
+                ctx.fillStyle = asteroid.color;
+                ctx.beginPath();
+                ctx.arc(asteroid.x, asteroid.y, asteroid.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Detalles del asteroide
+                ctx.fillStyle = '#5d4037';
+                ctx.beginPath();
+                ctx.arc(asteroid.x - asteroid.size/3, asteroid.y - asteroid.size/4, asteroid.size/4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(asteroid.x + asteroid.size/3, asteroid.y + asteroid.size/5, asteroid.size/5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        // Dibujar naves enemigas
+        function drawEnemies() {
+            gameState.enemies.forEach(enemy => {
+                ctx.save();
+                // Cuerpo enemigo
+                ctx.fillStyle = '#ff5555';
+                ctx.fillRect(enemy.x - enemy.width/2, enemy.y, enemy.width, enemy.height);
+                
+                // Cabina enemiga
+                ctx.fillStyle = '#ffaaaa';
+                ctx.beginPath();
+                ctx.moveTo(enemy.x - enemy.width/2 + 5, enemy.y);
+                ctx.lineTo(enemy.x + enemy.width/2 - 5, enemy.y);
+                ctx.lineTo(enemy.x, enemy.y - 15);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Alas enemigas
+                ctx.fillStyle = '#aa3333';
+                ctx.fillRect(enemy.x - enemy.width/2 - 10, enemy.y + 10, 10, 5);
+                ctx.fillRect(enemy.x + enemy.width/2, enemy.y + 10, 10, 5);
+                
+                // Propulsores enemigos
+                ctx.fillStyle = '#ff9900';
+                ctx.fillRect(enemy.x - 5, enemy.y + enemy.height, 4, 10);
+                ctx.fillRect(enemy.x + 1, enemy.y + enemy.height, 4, 10);
+                ctx.restore();
+            });
+        }
+
+        // Dibujar energía
+        function drawEnergyCells() {
+            gameState.energyCells.forEach(cell => {
+                ctx.save();
+                ctx.fillStyle = '#00aaff';
+                ctx.beginPath();
+                ctx.arc(cell.x, cell.y, cell.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Detalle de energía
+                ctx.fillStyle = '#80e0ff';
+                ctx.beginPath();
+                ctx.arc(cell.x, cell.y, cell.size/2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Efecto brillante
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(cell.x - cell.size/3, cell.y - cell.size/3, cell.size/4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        // Dibujar paquetes de balas
+        function drawBulletPacks() {
+            gameState.bulletPacks.forEach(pack => {
+                ctx.save();
+                // Caja de munición
+                ctx.fillStyle = '#cccccc';
+                ctx.fillRect(pack.x - 10, pack.y - 8, 20, 16);
+                
+                // Detalles de la caja
+                ctx.fillStyle = '#888888';
+                ctx.fillRect(pack.x - 8, pack.y - 6, 16, 12);
+                
+                // Balas dentro
+                ctx.fillStyle = '#ffff00';
+                for(let i = 0; i < 3; i++) {
+                    ctx.fillRect(pack.x - 6 + i*5, pack.y - 3, 3, 6);
+                }
+                
+                // Texto
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 10px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('BALAS', pack.x, pack.y + 15);
+                ctx.restore();
+            });
+        }
+
+        // Dibujar vidas extra
+        function drawExtraLives() {
+            gameState.extraLives.forEach(life => {
+                ctx.save();
+                // Corazón
+                ctx.fillStyle = '#ff3366';
+                ctx.beginPath();
+                const topCurveHeight = life.size * 0.3;
+                ctx.moveTo(life.x, life.y + life.size/3);
+                // Curvas izquierdas
+                ctx.bezierCurveTo(
+                    life.x, life.y, 
+                    life.x - life.size/2, life.y, 
+                    life.x - life.size/2, life.y + life.size/3
+                );
+                // Curvas inferiores izquierda
+                ctx.bezierCurveTo(
+                    life.x - life.size/2, life.y + life.size/2, 
+                    life.x, life.y + life.size, 
+                    life.x, life.y + life.size
+                );
+                // Curvas inferiores derecha
+                ctx.bezierCurveTo(
+                    life.x, life.y + life.size, 
+                    life.x + life.size/2, life.y + life.size/2, 
+                    life.x + life.size/2, life.y + life.size/3
+                );
+                // Curvas derechas
+                ctx.bezierCurveTo(
+                    life.x + life.size/2, life.y, 
+                    life.x, life.y, 
+                    life.x, life.y + life.size/3
+                );
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        // Dibujar mejoras
+        function drawUpgrades() {
+            gameState.upgrades.forEach(upgrade => {
+                ctx.save();
+                // Cohete de mejora
+                ctx.fillStyle = '#ffcc00';
+                ctx.beginPath();
+                // Cuerpo del cohete
+                ctx.moveTo(upgrade.x, upgrade.y - 15);
+                ctx.lineTo(upgrade.x + 8, upgrade.y + 10);
+                ctx.lineTo(upgrade.x - 8, upgrade.y + 10);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Detalles
+                ctx.fillStyle = '#ff9900';
+                ctx.fillRect(upgrade.x - 3, upgrade.y + 10, 6, 8);
+                
+                // Aletas
+                ctx.fillStyle = '#ff6600';
+                ctx.fillRect(upgrade.x - 12, upgrade.y + 2, 6, 4);
+                ctx.fillRect(upgrade.x + 6, upgrade.y + 2, 6, 4);
+                
+                // Efecto de propulsión
+                if (gameState.gameRunning && !gameState.gamePaused) {
+                    ctx.fillStyle = 'rgba(255, 100, 0, 0.7)';
+                    ctx.beginPath();
+                    ctx.moveTo(upgrade.x - 4, upgrade.y + 18);
+                    ctx.lineTo(upgrade.x + 4, upgrade.y + 18);
+                    ctx.lineTo(upgrade.x, upgrade.y + 25);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+            });
+        }
+
+        // Actualizar posición del jugador
+        function updatePlayer() {
+            if (gameState.keys.left || gameState.touchControls.left) {
+                gameState.player.x -= config.playerSpeed;
+            }
+            if (gameState.keys.right || gameState.touchControls.right) {
+                gameState.player.x += config.playerSpeed;
+            }
+            
+            // Limitar al jugador dentro del canvas
+            if (gameState.player.x < 0) {
+                gameState.player.x = 0;
+            }
+            if (gameState.player.x + gameState.player.width > config.canvasWidth) {
+                gameState.player.x = config.canvasWidth - gameState.player.width;
+            }
+        }
+
+        // Disparar balas
+        function shoot() {
+            const currentTime = gameState.frames;
+            const cooldown = gameState.rapidFire ? config.bulletCooldown / 2 : config.bulletCooldown;
+            
+            if ((currentTime - gameState.lastShot > cooldown) && gameState.bulletsLeft > 0) {
+                // Crear dos balas (una de cada cañón)
+                const bullet1 = {
+                    x: gameState.player.x + 14,
+                    y: gameState.player.y - 5,
+                    width: 4,
+                    height: 12,
+                    speed: config.bulletSpeed
+                };
+                
+                const bullet2 = {
+                    x: gameState.player.x + gameState.player.width - 14,
+                    y: gameState.player.y - 5,
+                    width: 4,
+                    height: 12,
+                    speed: config.bulletSpeed
+                };
+                
+                gameState.bullets.push(bullet1, bullet2);
+                gameState.lastShot = currentTime;
+                gameState.bulletsLeft--;
+                
+                // Actualizar UI
+                updateBulletUI();
+                
+                // Efecto de sonido visual
+                createMuzzleFlash(gameState.player.x + 14, gameState.player.y);
+                createMuzzleFlash(gameState.player.x + gameState.player.width - 14, gameState.player.y);
+            }
+        }
+
+        // Actualizar balas
+        function updateBullets() {
+            // Mover balas
+            gameState.bullets.forEach(bullet => {
+                bullet.y -= bullet.speed;
+            });
+            
+            // Eliminar balas que salen de la pantalla
+            gameState.bullets = gameState.bullets.filter(bullet => bullet.y > -20);
+            
+            // Detectar colisiones con asteroides
+            gameState.bullets.forEach((bullet, bulletIndex) => {
+                // Colisiones con asteroides
+                gameState.asteroids.forEach((asteroid, asteroidIndex) => {
+                    const dx = bullet.x - asteroid.x;
+                    const dy = bullet.y - asteroid.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < asteroid.size) {
+                        // Destruir asteroide
+                        gameState.asteroids.splice(asteroidIndex, 1);
+                        gameState.bullets.splice(bulletIndex, 1);
+                        gameState.score += 50;
+                        gameState.enemiesDestroyed++;
+                        scoreElement.textContent = `PUNTOS: ${gameState.score}`;
+                        
+                        // Efecto de explosión
+                        createExplosionEffect(asteroid.x, asteroid.y, asteroid.size);
+                        return;
+                    }
+                });
+                
+                // Colisiones con enemigos
+                gameState.enemies.forEach((enemy, enemyIndex) => {
+                    if (bullet.x > enemy.x - enemy.width/2 && 
+                        bullet.x < enemy.x + enemy.width/2 &&
+                        bullet.y > enemy.y && 
+                        bullet.y < enemy.y + enemy.height) {
+                        
+                        // Destruir enemigo
+                        gameState.enemies.splice(enemyIndex, 1);
+                        gameState.bullets.splice(bulletIndex, 1);
+                        gameState.score += 100;
+                        gameState.enemiesDestroyed++;
+                        scoreElement.textContent = `PUNTOS: ${gameState.score}`;
+                        
+                        // Efecto de explosión
+                        createExplosionEffect(enemy.x, enemy.y + enemy.height/2, 15);
+                        return;
+                    }
+                });
+            });
+        }
+
+        // Actualizar asteroides
+        function updateAsteroids() {
+            // Mover asteroides
+            gameState.asteroids.forEach(asteroid => {
+                asteroid.y += asteroid.speed;
+            });
+            
+            // Eliminar asteroides que salen de la pantalla
+            gameState.asteroids = gameState.asteroids.filter(asteroid => asteroid.y < config.canvasHeight + asteroid.size);
+            
+            // Generar nuevos asteroides
+            if (gameState.frames % config.asteroidSpawnRate === 0) {
+                const size = Math.random() * 20 + 15;
+                const asteroid = {
+                    x: Math.random() * (config.canvasWidth - size * 2) + size,
+                    y: -size,
+                    size: size,
+                    speed: config.asteroidSpeed + Math.random() * 2,
+                    color: '#8d6e63'
+                };
+                gameState.asteroids.push(asteroid);
+            }
+            
+            // Detectar colisiones con el jugador
+            gameState.asteroids.forEach(asteroid => {
+                const dx = (gameState.player.x + gameState.player.width/2) - asteroid.x;
+                const dy = (gameState.player.y + gameState.player.height/2) - asteroid.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < (gameState.player.width/2 + asteroid.size)) {
+                    // Colisión detectada
+                    gameState.lives--;
+                    livesElement.textContent = `VIDAS: ${gameState.lives}`;
+                    
+                    // Eliminar el asteroide
+                    const index = gameState.asteroids.indexOf(asteroid);
+                    if (index > -1) {
+                        gameState.asteroids.splice(index, 1);
+                    }
+                    
+                    // Efecto visual de colisión
+                    createCollisionEffect(asteroid.x, asteroid.y);
+                    
+                    // Verificar si el juego ha terminado
+                    if (gameState.lives <= 0) {
+                        gameState.lives = 0;
+                        endGame('¡Te has quedado sin vidas!');
+                    }
+                }
+            });
+        }
+
+        // Actualizar enemigos
+        function updateEnemies() {
+            // Mover enemigos
+            gameState.enemies.forEach(enemy => {
+                enemy.y += enemy.speed;
+            });
+            
+            // Eliminar enemigos que salen de la pantalla
+            gameState.enemies = gameState.enemies.filter(enemy => enemy.y < config.canvasHeight + enemy.height);
+            
+            // Generar nuevos enemigos
+            if (gameState.frames % config.enemySpawnRate === 0) {
+                const enemy = {
+                    x: Math.random() * (config.canvasWidth - 40) + 20,
+                    y: -30,
+                    width: 30,
+                    height: 25,
+                    speed: config.enemySpeed + Math.random() * 1
+                };
+                gameState.enemies.push(enemy);
+            }
+            
+            // Detectar colisiones con el jugador
+            gameState.enemies.forEach(enemy => {
+                const dx = (gameState.player.x + gameState.player.width/2) - enemy.x;
+                const dy = (gameState.player.y + gameState.player.height/2) - (enemy.y + enemy.height/2);
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                const playerRadius = Math.max(gameState.player.width, gameState.player.height) / 2;
+                const enemyRadius = Math.max(enemy.width, enemy.height) / 2;
+                
+                if (distance < (playerRadius + enemyRadius)) {
+                    // Colisión detectada
+                    gameState.lives--;
+                    livesElement.textContent = `VIDAS: ${gameState.lives}`;
+                    
+                    // Eliminar el enemigo
+                    const index = gameState.enemies.indexOf(enemy);
+                    if (index > -1) {
+                        gameState.enemies.splice(index, 1);
+                    }
+                    
+                    // Efecto visual de colisión
+                    createCollisionEffect(enemy.x, enemy.y + enemy.height/2);
+                    
+                    // Verificar si el juego ha terminado
+                    if (gameState.lives <= 0) {
+                        gameState.lives = 0;
+                        endGame('¡Te has quedado sin vidas!');
+                    }
+                }
+            });
+        }
+
+        // Actualizar energía
+        function updateEnergyCells() {
+            // Mover energía
+            gameState.energyCells.forEach(cell => {
+                cell.y += cell.speed;
+            });
+            
+            // Eliminar energía que sale de la pantalla
+            gameState.energyCells = gameState.energyCells.filter(cell => cell.y < config.canvasHeight + cell.size);
+            
+            // Generar nueva energía
+            if (gameState.frames % config.energySpawnRate === 0) {
+                const size = 12;
+                const energyCell = {
+                    x: Math.random() * (config.canvasWidth - size * 2) + size,
+                    y: -size,
+                    size: size,
+                    speed: 2
+                };
+                gameState.energyCells.push(energyCell);
+            }
+            
+            // Detectar colisiones con energía
+            gameState.energyCells.forEach(cell => {
+                const dx = (gameState.player.x + gameState.player.width/2) - cell.x;
+                const dy = (gameState.player.y + gameState.player.height/2) - cell.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < (gameState.player.width/2 + cell.size)) {
+                    // Recolectar energía
+                    gameState.energy = Math.min(100, gameState.energy + 20);
+                    energyElement.textContent = `ENERGÍA: ${Math.round(gameState.energy)}%`;
+                    
+                    // Eliminar la célula de energía
+                    const index = gameState.energyCells.indexOf(cell);
+                    if (index > -1) {
+                        gameState.energyCells.splice(index, 1);
+                    }
+                    
+                    // Efecto visual de recolección
+                    createCollectionEffect(cell.x, cell.y, '⚡', '#00aaff');
+                }
+            });
+        }
+
+        // Actualizar paquetes de balas
+        function updateBulletPacks() {
+            // Mover paquetes
+            gameState.bulletPacks.forEach(pack => {
+                pack.y += pack.speed;
+            });
+            
+            // Eliminar paquetes que salen de la pantalla
+            gameState.bulletPacks = gameState.bulletPacks.filter(pack => pack.y < config.canvasHeight + 20);
+            
+            // Generar nuevos paquetes
+            if (gameState.frames % config.bulletPackSpawnRate === 0) {
+                const pack = {
+                    x: Math.random() * (config.canvasWidth - 40) + 20,
+                    y: -20,
+                    speed: 2
+                };
+                gameState.bulletPacks.push(pack);
+            }
+            
+            // Detectar colisiones con paquetes
+            gameState.bulletPacks.forEach(pack => {
+                const dx = (gameState.player.x + gameState.player.width/2) - pack.x;
+                const dy = (gameState.player.y + gameState.player.height/2) - pack.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < 25) {
+                    // Recolectar paquete
+                    gameState.bulletsLeft += 10;
+                    updateBulletUI();
+                    
+                    // Eliminar el paquete
+                    const index = gameState.bulletPacks.indexOf(pack);
+                    if (index > -1) {
+                        gameState.bulletPacks.splice(index, 1);
+                    }
+                    
+                    // Efecto visual de recolección
+                    createCollectionEffect(pack.x, pack.y, '✦', '#ffff00');
+                    
+                    // Mostrar notificación
+                    showUpgradeMessage('+10 BALAS');
+                }
+            });
+        }
+
+        // Actualizar vidas extra
+        function updateExtraLives() {
+            // Mover vidas
+            gameState.extraLives.forEach(life => {
+                life.y += life.speed;
+            });
+            
+            // Eliminar vidas que salen de la pantalla
+            gameState.extraLives = gameState.extraLives.filter(life => life.y < config.canvasHeight + life.size);
+            
+            // Generar nuevas vidas
+            if (gameState.frames % config.lifeSpawnRate === 0) {
+                const size = 15;
+                const life = {
+                    x: Math.random() * (config.canvasWidth - size * 2) + size,
+                    y: -size,
+                    size: size,
+                    speed: 2
+                };
+                gameState.extraLives.push(life);
+            }
+            
+            // Detectar colisiones con vidas
+            gameState.extraLives.forEach(life => {
+                const dx = (gameState.player.x + gameState.player.width/2) - life.x;
+                const dy = (gameState.player.y + gameState.player.height/2) - life.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < (gameState.player.width/2 + life.size)) {
+                    // Recolectar vida
+                    gameState.lives++;
+                    livesElement.textContent = `VIDAS: ${gameState.lives}`;
+                    
+                    // Eliminar la vida
+                    const index = gameState.extraLives.indexOf(life);
+                    if (index > -1) {
+                        gameState.extraLives.splice(index, 1);
+                    }
+                    
+                    // Efecto visual de recolección
+                    createCollectionEffect(life.x, life.y, '✷', '#ff3366');
+                }
+            });
+        }
+
+        // Actualizar mejoras
+        function updateUpgrades() {
+            // Mover mejoras
+            gameState.upgrades.forEach(upgrade => {
+                upgrade.y += upgrade.speed;
+            });
+            
+            // Eliminar mejoras que salen de la pantalla
+            gameState.upgrades = gameState.upgrades.filter(upgrade => upgrade.y < config.canvasHeight + 30);
+            
+            // Generar nuevas mejoras
+            if (gameState.frames % config.upgradeSpawnRate === 0) {
+                const upgrade = {
+                    x: Math.random() * (config.canvasWidth - 40) + 20,
+                    y: -30,
+                    speed: 2.5
+                };
+                gameState.upgrades.push(upgrade);
+            }
+            
+            // Detectar colisiones con mejoras
+            gameState.upgrades.forEach(upgrade => {
+                const dx = (gameState.player.x + gameState.player.width/2) - upgrade.x;
+                const dy = (gameState.player.y + gameState.player.height/2) - upgrade.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < 25) {
+                    // Activar fuego rápido
+                    gameState.rapidFire = true;
+                    gameState.rapidFireEnd = gameState.frames + 600; // 10 segundos a 60 FPS
+                    
+                    // Eliminar la mejora
+                    const index = gameState.upgrades.indexOf(upgrade);
+                    if (index > -1) {
+                        gameState.upgrades.splice(index, 1);
+                    }
+                    
+                    // Efecto visual de recolección
+                    createCollectionEffect(upgrade.x, upgrade.y, '🚀', '#ffcc00');
+                    
+                    // Mostrar notificación
+                    showUpgradeMessage('FUEGO RÁPIDO ACTIVADO');
+                }
+            });
+            
+            // Verificar si el fuego rápido ha terminado
+            if (gameState.rapidFire && gameState.frames >= gameState.rapidFireEnd) {
+                gameState.rapidFire = false;
+                showUpgradeMessage('FUEGO RÁPIDO FINALIZADO');
+            }
+        }
+
+        // Actualizar energía del jugador
+        function updatePlayerEnergy() {
+            gameState.energy -= config.energyDecay;
+            energyElement.textContent = `ENERGÍA: ${Math.round(gameState.energy)}%`;
+            
+            if (gameState.energy <= 0) {
+                gameState.energy = 0;
+                endGame('¡Te has quedado sin energía!');
+            }
+        }
+
+        // Actualizar UI de balas
+        function updateBulletUI() {
+            if (gameState.bulletsLeft <= 0) {
+                gameState.bulletsLeft = 0;
+                bulletCountElement.textContent = '0';
+                powerUpIndicator.style.backgroundColor = 'rgba(255, 50, 50, 0.7)';
+            } else if (gameState.bulletsLeft < 10) {
+                bulletCountElement.textContent = gameState.bulletsLeft;
+                powerUpIndicator.style.backgroundColor = 'rgba(255, 150, 50, 0.7)';
+            } else {
+                bulletCountElement.textContent = gameState.bulletsLeft;
+                powerUpIndicator.style.backgroundColor = 'rgba(0, 20, 60, 0.7)';
+            }
+            
+            // Mostrar indicador si no es infinito
+            if (gameState.bulletsLeft < 1000) {
+                powerUpIndicator.classList.remove('hidden');
+            }
+        }
+
+        // Crear efecto de colisión
+        function createCollisionEffect(x, y) {
+            const overlay = document.createElement('div');
+            overlay.style.position = 'absolute';
+            overlay.style.top = '0';
+            overlay.style.left = '0';
+            overlay.style.width = '100%';
+            overlay.style.height = '100%';
+            overlay.style.backgroundColor = 'rgba(255, 0, 0, 0.3)';
+            overlay.style.pointerEvents = 'none';
+            overlay.style.zIndex = '5';
+            document.getElementById('gameContainer').appendChild(overlay);
+            
+            setTimeout(() => {
+                overlay.remove();
+            }, 200);
+        }
+
+        // Crear efecto de recolección
+        function createCollectionEffect(x, y, symbol, color) {
+            const effect = document.createElement('div');
+            effect.className = 'power-up';
+            effect.textContent = symbol;
+            effect.style.color = color;
+            effect.style.left = `${x}px`;
+            effect.style.top = `${y}px`;
+            effect.style.zIndex = '10';
+            document.getElementById('gameContainer').appendChild(effect);
+            
+            // Animación
+            let opacity = 1;
+            let posY = y;
+            const animate = () => {
+                opacity -= 0.02;
+                posY -= 2;
+                effect.style.opacity = opacity;
+                effect.style.top = `${posY}px`;
+                
+                if (opacity > 0) {
+                    requestAnimationFrame(animate);
+                } else {
+                    effect.remove();
+                }
+            };
+            animate();
+        }
+
+        // Crear efecto de explosión
+        function createExplosionEffect(x, y, size) {
+            // Podríamos implementar partículas aquí
+            // Por simplicidad, haremos un efecto visual
+            const explosion = document.createElement('div');
+            explosion.style.position = 'absolute';
+            explosion.style.left = `${x - size}px`;
+            explosion.style.top = `${y - size}px`;
+            explosion.style.width = `${size * 2}px`;
+            explosion.style.height = `${size * 2}px`;
+            explosion.style.borderRadius = '50%';
+            explosion.style.backgroundColor = 'rgba(255, 150, 0, 0.7)';
+            explosion.style.boxShadow = '0 0 20px rgba(255, 100, 0, 0.9)';
+            explosion.style.pointerEvents = 'none';
+            explosion.style.zIndex = '5';
+            document.getElementById('gameContainer').appendChild(explosion);
+            
+            // Animación
+            let scale = 1;
+            let opacity = 1;
+            const animate = () => {
+                scale += 0.1;
+                opacity -= 0.05;
+                explosion.style.transform = `scale(${scale})`;
+                explosion.style.opacity = opacity;
+                
+                if (opacity > 0) {
+                    requestAnimationFrame(animate);
+                } else {
+                    explosion.remove();
+                }
+            };
+            animate();
+        }
+
+        // Crear efecto de flash de disparo
+        function createMuzzleFlash(x, y) {
+            const flash = document.createElement('div');
+            flash.style.position = 'absolute';
+            flash.style.left = `${x - 5}px`;
+            flash.style.top = `${y - 10}px`;
+            flash.style.width = '10px';
+            flash.style.height = '15px';
+            flash.style.borderRadius = '50%';
+            flash.style.backgroundColor = 'rgba(255, 255, 200, 0.9)';
+            flash.style.boxShadow = '0 0 15px rgba(255, 255, 100, 0.9)';
+            flash.style.pointerEvents = 'none';
+            flash.style.zIndex = '5';
+            document.getElementById('gameContainer').appendChild(flash);
+            
+            setTimeout(() => {
+                flash.remove();
+            }, 50);
+        }
+
+        // Mostrar mensaje de mejora
+        function showUpgradeMessage(text) {
+            const badge = document.createElement('div');
+            badge.className = 'upgrade-badge';
+            badge.textContent = text;
+            document.getElementById('gameContainer').appendChild(badge);
+            
+            setTimeout(() => {
+                badge.remove();
+            }, 2000);
+        }
+
+        // Finalizar el juego
+        function endGame(message) {
+            gameState.gameRunning = false;
+            gameState.gameOver = true;
+            
+            // Actualizar puntuación máxima
+            if (gameState.score > gameState.highScore) {
+                gameState.highScore = gameState.score;
+                localStorage.setItem('spaceDefenseHighScore', gameState.highScore);
+            }
+            
+            // Mostrar pantalla de fin de juego
+            finalScoreElement.textContent = `Puntuación final: ${gameState.score}`;
+            highScoreElement.textContent = `Mejor puntuación: ${gameState.highScore}`;
+            enemiesDestroyedElement.textContent = `Enemigos destruidos: ${gameState.enemiesDestroyed}`;
+            gameOverMessageElement.textContent = message;
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        // Bucle principal del juego
+        function gameLoop() {
+            if (!gameState.gameRunning || gameState.gamePaused) return;
+            
+            // Limpiar canvas
+            ctx.clearRect(0, 0, config.canvasWidth, config.canvasHeight);
+            
+            // Dibujar fondo estrellado
+            drawStarfield();
+            
+            // Actualizar elementos del juego
+            updatePlayer();
+            
+            // Disparar si se presiona el botón de fuego
+            if (gameState.keys.fire || gameState.touchControls.fire) {
+                shoot();
+            }
+            
+            updateBullets();
+            updateAsteroids();
+            updateEnemies();
+            updateEnergyCells();
+            updateBulletPacks();
+            updateExtraLives();
+            updateUpgrades();
+            updatePlayerEnergy();
+            
+            // Dibujar elementos del juego
+            drawAsteroids();
+            drawEnemies();
+            drawEnergyCells();
+            drawBulletPacks();
+            drawExtraLives();
+            drawUpgrades();
+            drawBullets();
+            drawPlayer();
+            
+            // Incrementar contador de frames
+            gameState.frames++;
+            
+            // Continuar el bucle
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Dibujar fondo estrellado
+        function drawStarfield() {
+            // Estrellas fijas de fondo
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 150; i++) {
+                const x = (i * 13) % config.canvasWidth;
+                const y = (i * 17) % config.canvasHeight;
+                const size = (i % 3) + 1;
+                ctx.fillRect(x, y, size, size);
+            }
+            
+            // Estrellas que se mueven (efecto de desplazamiento)
+            ctx.fillStyle = '#a0dfff';
+            for (let i = 0; i < 80; i++) {
+                const x = (i * 11 + gameState.frames * 0.3) % config.canvasWidth;
+                const y = (i * 13) % config.canvasHeight;
+                const size = (i % 2) + 1;
+                ctx.fillRect(x, y, size, size);
+            }
+            
+            // Nebulosas
+            ctx.fillStyle = 'rgba(100, 150, 255, 0.05)';
+            ctx.beginPath();
+            ctx.arc(config.canvasWidth * 0.3, config.canvasHeight * 0.2, 80, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(config.canvasWidth * 0.7, config.canvasHeight * 0.4, 60, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Iniciar juego
+        function startGame() {
+            // Reiniciar estado del juego
+            gameState = {
+                player: { 
+                    x: config.canvasWidth / 2 - 30, 
+                    y: config.canvasHeight * config.playerYPosition, 
+                    width: 60, 
+                    height: 40 
+                },
+                bullets: [],
+                asteroids: [],
+                enemies: [],
+                energyCells: [],
+                bulletPacks: [],
+                extraLives: [],
+                upgrades: [],
+                score: 0,
+                lives: config.initialLives,
+                energy: config.initialEnergy,
+                bulletsLeft: config.initialBullets,
+                gameRunning: true,
+                gamePaused: false,
+                gameOver: false,
+                frames: 0,
+                lastShot: 0,
+                keys: { left: false, right: false, fire: false },
+                touchControls: { left: false, right: false, fire: false },
+                highScore: localStorage.getItem('spaceDefenseHighScore') || 0,
+                enemiesDestroyed: 0,
+                rapidFire: false,
+                rapidFireEnd: 0
+            };
+            
+            // Actualizar UI
+            scoreElement.textContent = `PUNTOS: ${gameState.score}`;
+            livesElement.textContent = `VIDAS: ${gameState.lives}`;
+            energyElement.textContent = `ENERGÍA: ${Math.round(gameState.energy)}%`;
+            updateBulletUI();
+            
+            // Ocultar pantallas
+            startScreen.classList.add('hidden');
+            instructionsScreen.classList.add('hidden');
+            pauseScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            
+            // Iniciar bucle del juego
+            gameLoop();
+        }
+
+        // Pausar juego
+        function pauseGame() {
+            gameState.gamePaused = true;
+            pauseScoreElement.textContent = gameState.score;
+            pauseBulletsElement.textContent = gameState.bulletsLeft;
+            pauseScreen.classList.remove('hidden');
+        }
+
+        // Reanudar juego
+        function resumeGame() {
+            gameState.gamePaused = false;
+            pauseScreen.classList.add('hidden');
+            gameLoop();
+        }
+
+        // Configurar controles táctiles
+        function setupTouchControls() {
+            leftBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                gameState.touchControls.left = true;
+            });
+            
+            leftBtn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                gameState.touchControls.left = false;
+            });
+            
+            rightBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                gameState.touchControls.right = true;
+            });
+            
+            rightBtn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                gameState.touchControls.right = false;
+            });
+            
+            fireBtn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                gameState.touchControls.fire = true;
+            });
+            
+            fireBtn.addEventListener('touchend', (e) => {
+                e.preventDefault();
+                gameState.touchControls.fire = false;
+            });
+        }
+
+        // Configurar controles de teclado
+        function setupKeyboardControls() {
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft') gameState.keys.left = true;
+                if (e.key === 'ArrowRight') gameState.keys.right = true;
+                if (e.key === ' ' || e.key === 'x' || e.key === 'X') {
+                    gameState.keys.fire = true;
+                }
+                if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+                    if (gameState.gameRunning && !gameState.gameOver) {
+                        if (gameState.gamePaused) {
+                            resumeGame();
+                        } else {
+                            pauseGame();
+                        }
+                    }
+                }
+            });
+            
+            document.addEventListener('keyup', (e) => {
+                if (e.key === 'ArrowLeft') gameState.keys.left = false;
+                if (e.key === 'ArrowRight') gameState.keys.right = false;
+                if (e.key === ' ' || e.key === 'x' || e.key === 'X') {
+                    gameState.keys.fire = false;
+                }
+            });
+        }
+
+        // Configurar botones de pantalla
+        function setupScreenButtons() {
+            startButton.addEventListener('click', startGame);
+            
+            instructionsButton.addEventListener('click', () => {
+                startScreen.classList.add('hidden');
+                instructionsScreen.classList.remove('hidden');
+            });
+            
+            backButton.addEventListener('click', () => {
+                instructionsScreen.classList.add('hidden');
+                startScreen.classList.remove('hidden');
+            });
+            
+            resumeButton.addEventListener('click', resumeGame);
+            
+            restartButton.addEventListener('click', () => {
+                pauseScreen.classList.add('hidden');
+                startGame();
+            });
+            
+            menuButton.addEventListener('click', () => {
+                pauseScreen.classList.add('hidden');
+                startScreen.classList.remove('hidden');
+                gameState.gameRunning = false;
+            });
+            
+            menuButton2.addEventListener('click', () => {
+                gameOverScreen.classList.add('hidden');
+                startScreen.classList.remove('hidden');
+            });
+            
+            playAgainButton.addEventListener('click', startGame);
+        }
+
+        // Inicializar el juego
+        function initGame() {
+            initCanvas();
+            setupTouchControls();
+            setupKeyboardControls();
+            setupScreenButtons();
+            
+            // Ajustar el tamaño del canvas cuando cambie el tamaño de la ventana
+            window.addEventListener('resize', initCanvas);
+            
+            // Mostrar pantalla de inicio
+            startScreen.classList.remove('hidden');
+        }
+
+        // Iniciar el juego cuando se cargue la página
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
